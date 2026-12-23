@@ -71,9 +71,11 @@ type FakePleos struct {
 	failing map[string]bool
 	// expire is how many data calls reject their token as expired.
 	expire int
-	// forbid is how many data calls reject their token as the gateway does.
-	forbid   int
-	requests []string
+	// gateway is how many data calls reject their token as the gateway does,
+	// with gatewayStatus.
+	gateway       int
+	gatewayStatus int
+	requests      []string
 }
 
 // FakeOption sets up a FakePleos.
@@ -159,12 +161,12 @@ func (f *FakePleos) ExpireTokens(n int) {
 	f.expire = n
 }
 
-// ForbidTokens makes the next n data calls reject their token with the
-// gateway's bare 403, as it does once a token expired.
-func (f *FakePleos) ForbidTokens(n int) {
+// GatewayRejects makes the next n data calls reject their token with the
+// gateway's bare status, as it does with 403 or 404 once a token expired.
+func (f *FakePleos) GatewayRejects(status, n int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.forbid = n
+	f.gatewayStatus, f.gateway = status, n
 }
 
 // ExpectUnits_Imperial makes the Hyundai car report imperial units and
@@ -225,10 +227,10 @@ func (f *FakePleos) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fakeError(w, http.StatusBadRequest, codeTokenExpired)
 		return
 	}
-	if f.forbid > 0 {
-		f.forbid--
-		w.WriteHeader(http.StatusForbidden)
-		fmt.Fprint(w, `{"error":{"code":403,"message":"Forbidden"}}`)
+	if f.gateway > 0 {
+		f.gateway--
+		w.WriteHeader(f.gatewayStatus)
+		fmt.Fprintf(w, `{"error":{"code":%d,"message":%q}}`, f.gatewayStatus, http.StatusText(f.gatewayStatus))
 		return
 	}
 	key := f.keys[clientID]

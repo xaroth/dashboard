@@ -25,6 +25,7 @@ const (
 	codeTokenExpired = "40003"
 	codeTokenInvalid = "40004"
 	codeBadToken     = "4011"
+	codeNotFound     = "404"
 	codeNoData       = "4045"
 	codeNoConsent    = "5006"
 	codeUnknownVIN   = "4101"
@@ -84,7 +85,8 @@ func (p *pleos) issueToken(ctx context.Context) error {
 }
 
 // get fetches path into out, issuing a token first if needed and once more
-// if the API rejects the current one.
+// if the API rejects the current one. A 404 for a fresh token is not
+// module.ErrAuth: an unknown path or an outage answers the same.
 func (p *pleos) get(ctx context.Context, path string, out any) error {
 	if p.token == "" {
 		if err := p.issueToken(ctx); err != nil {
@@ -92,7 +94,7 @@ func (p *pleos) get(ctx context.Context, path string, out any) error {
 		}
 	}
 	err := p.send(ctx, http.MethodGet, path, nil, p.token, out)
-	if !rejectsToken(err) {
+	if !rejectsToken(err) && !notFound(err) {
 		return err
 	}
 	if err := p.issueToken(ctx); err != nil {
@@ -106,10 +108,16 @@ func (p *pleos) get(ctx context.Context, path string, out any) error {
 }
 
 // rejectsToken reports whether err is the API refusing the access token.
-// The gateway answers an expired token with a bare 403.
 func rejectsToken(err error) bool {
 	e, ok := asAPIError(err)
 	return ok && (e.status == http.StatusUnauthorized || e.status == http.StatusForbidden || e.is(codeTokenExpired, codeTokenInvalid, codeBadToken))
+}
+
+// notFound reports whether err is the gateway's bare 404, its answer to an
+// expired token as well as to an unknown path.
+func notFound(err error) bool {
+	e, ok := asAPIError(err)
+	return ok && e.status == http.StatusNotFound && e.is(codeNotFound)
 }
 
 func (p *pleos) send(ctx context.Context, method, path string, body []byte, token string, out any) error {
