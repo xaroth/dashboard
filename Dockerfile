@@ -1,5 +1,5 @@
 # Keep in sync with .bun-version; CI checks.
-ARG BUN_VERSION=1.4.4
+ARG BUN_VERSION=1.5.0
 
 FROM golang:1.27.3 AS go
 WORKDIR /src

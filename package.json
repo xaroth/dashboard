@@ -8,15 +8,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@takumi-rs/core": "~2.16.3",
+    "@takumi-rs/core": "^2.23.2",
     "react": "^19.3.1",
     "react-dom": "19.3.1",
-    "takumi-js": "~2.16.3"
+    "takumi-js": "^2.23.2"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4",
-    "@types/react": "^19.3.0",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
