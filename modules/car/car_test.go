@@ -249,8 +249,10 @@ func TestUpdateErrors(t *testing.T) {
 		{name: "token rate limited", after: func(f *car.FakePleos) { f.TokenFails(http.StatusTooManyRequests) }, want: "42901", tokens: 1},
 		{name: "token expired", after: func(f *car.FakePleos) { f.ExpireTokens(1) }, tokens: 3},
 		{name: "new token rejected", after: func(f *car.FakePleos) { f.ExpireTokens(1 << 30) }, want: "40003", wantAuth: true, tokens: 3},
-		{name: "token forbidden", after: func(f *car.FakePleos) { f.ForbidTokens(1) }, tokens: 3},
-		{name: "new token forbidden", after: func(f *car.FakePleos) { f.ForbidTokens(1 << 30) }, want: "code 403", wantAuth: true, tokens: 3},
+		{name: "token forbidden", after: func(f *car.FakePleos) { f.GatewayRejects(http.StatusForbidden, 1) }, tokens: 3},
+		{name: "token not found", after: func(f *car.FakePleos) { f.GatewayRejects(http.StatusNotFound, 1) }, tokens: 3},
+		{name: "new token not found", after: func(f *car.FakePleos) { f.GatewayRejects(http.StatusNotFound, 1<<30) }, want: "code 404", tokens: 3},
+		{name: "new token forbidden", after: func(f *car.FakePleos) { f.GatewayRejects(http.StatusForbidden, 1<<30) }, want: "code 403", wantAuth: true, tokens: 3},
 		{name: "unknown vehicle", opts: []car.FakeOption{car.ExpectVehicle_Unknown}, want: "4101", tokens: 2},
 	}
 	for _, testCase := range testCases {
@@ -643,7 +645,7 @@ func nextPoll(t *testing.T, set *module.Set) time.Duration {
 }
 
 // TestPolling runs the schedule: 15 minutes while the car is in use, a
-// quarter of the idle time while it is parked, at most 12 hours.
+// quarter of the idle time while it is parked, at most 6 hours.
 func TestPolling(t *testing.T) {
 	fake := car.NewFake(t)
 	run(t, fake, func(t *testing.T, e env) {
@@ -694,11 +696,11 @@ func TestPolling(t *testing.T) {
 			}
 		}
 
-		// Parked for days: capped at 12 hours.
+		// Parked for days: capped at 6 hours.
 		time.Sleep(72 * time.Hour)
 		synctest.Wait()
-		if got := next(); got != 12*time.Hour {
-			t.Errorf("parked for days: got next poll in %v, want 12h", got)
+		if got := next(); got != 6*time.Hour {
+			t.Errorf("parked for days: got next poll in %v, want 6h", got)
 		}
 	})
 }

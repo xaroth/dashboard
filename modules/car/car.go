@@ -53,7 +53,7 @@ func defaultConfig() *config {
 	return &config{
 		APIURL:         "https://api.pleos.ai",
 		ActiveInterval: 15 * time.Minute,
-		MaxInterval:    12 * time.Hour,
+		MaxInterval:    6 * time.Hour,
 	}
 }
 
@@ -75,8 +75,8 @@ var Module = module.Define[car, config](
 	defaultConfig,
 	// The interval before the first update; after that Update sets it.
 	module.WithUpdateInterval(15*time.Minute),
-	// A parked car is polled every 12 hours.
-	module.WithStaleAfter(13*time.Hour),
+	// A parked car is polled every 6 hours.
+	module.WithStaleAfter(7*time.Hour),
 	module.WithMigrations(migrations),
 	module.WithQuery("vehicle", (*car).vehicle),
 	module.WithQuery("vehicles", (*car).vehicles),
@@ -319,7 +319,7 @@ func keyExpiry(k CarKey) time.Time { return k.IssuedAt.AddDate(0, 0, keyValidity
 
 // pollInterval is how long to wait after a poll when the most recently used
 // car was last active idle ago: a quarter of that, from active to max.
-// 15m while in use, 1h after 4h parked, 12h after 2 days.
+// 15m while in use, 1h after 4h parked, 6h after a day.
 func pollInterval(idle, active, maxInterval time.Duration) time.Duration {
 	return min(max(idle/4, active), maxInterval)
 }
